@@ -1,0 +1,253 @@
+.page {
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: 2rem clamp(1rem, 4vw, 3.5rem) 3rem;
+}
+
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: end;
+  column-gap: clamp(1.5rem, 4vw, 3.5rem);
+  margin-bottom: 2rem;
+}
+
+.brand {
+  font-size: clamp(2.25rem, 4.6vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--pen);
+}
+
+.lead {
+  max-width: 34ch;
+  font-size: 1.1875rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: start;
+  column-gap: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+/* Исходный текст лежит на столе, итоги лежат на листе. */
+.source {
+  position: sticky;
+  top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  height: max(26rem, calc(100dvh - 12rem));
+}
+
+.sourceHead,
+.sourceFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sourceHead {
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+.textarea {
+  flex: 1;
+  width: 100%;
+  padding: 1rem 1.125rem;
+  resize: none;
+  background: #eef2f8;
+  border: 1.5px solid #7d88ad;
+  border-radius: 6px;
+}
+
+.textarea::placeholder {
+  color: var(--ink-soft);
+}
+
+.textarea:focus-visible {
+  outline-offset: -1px;
+}
+
+.textarea[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.sourceFoot {
+  margin-top: 1rem;
+}
+
+.hint {
+  font-size: 0.9375rem;
+  color: #46507e;
+  font-variant-numeric: tabular-nums;
+}
+
+.inputError {
+  font-weight: 500;
+  color: var(--error);
+}
+
+.textButton {
+  padding: 0.5rem 0;
+  background: none;
+  border: 0;
+  color: var(--pen);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.primaryButton {
+  flex: none;
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  background: var(--pen);
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  font-weight: 600;
+}
+
+.primaryButton:hover {
+  background: var(--pen-dark);
+}
+
+.primaryButton[aria-disabled="true"] {
+  background: var(--ink-soft);
+  cursor: progress;
+}
+
+.output {
+  min-height: max(26rem, calc(100dvh - 12rem));
+  padding: clamp(1.5rem, 3.5vw, 3rem);
+  background: var(--paper);
+  scroll-margin-top: 1rem;
+}
+
+.output:focus {
+  outline: none;
+}
+
+.idle {
+  max-width: 30rem;
+  color: var(--ink-soft);
+}
+
+.idle mark {
+  padding: 0.05em 0.25em;
+  background: var(--marker);
+  color: var(--ink);
+}
+
+.idleTitle,
+.loadingTitle,
+.errorTitle {
+  margin-bottom: 0.75rem;
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.errorTitle {
+  color: var(--error);
+}
+
+.errorText {
+  max-width: 34rem;
+}
+
+.errorText + .primaryButton {
+  margin-top: 1.5rem;
+}
+
+/* Загрузка: выделитель проходит по строкам текста. */
+.loadingLines {
+  display: grid;
+  gap: 0.875rem;
+  margin-top: 1.5rem;
+}
+
+.loadingLines span {
+  height: 1.125rem;
+  background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 0 / 0% 100%
+    #e8edf5;
+  animation: highlight 2.4s ease-in-out infinite;
+}
+
+.loadingLines span:nth-child(2) {
+  width: 92%;
+  animation-delay: 0.3s;
+}
+
+.loadingLines span:nth-child(3) {
+  width: 97%;
+  animation-delay: 0.6s;
+}
+
+.loadingLines span:nth-child(4) {
+  width: 58%;
+  animation-delay: 0.9s;
+}
+
+@keyframes highlight {
+  45%,
+  70% {
+    background-size: 100% 100%;
+    background-position: 0 0;
+  }
+  71% {
+    background-size: 100% 100%;
+    background-position: 100% 0;
+  }
+  100% {
+    background-size: 0% 100%;
+    background-position: 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loadingLines span {
+    animation: none;
+    background-size: 35% 100%;
+  }
+}
+
+@media (max-width: 56rem) {
+  .page {
+    padding-top: 1.25rem;
+    padding-bottom: 0;
+  }
+
+  .header,
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.75rem;
+  }
+
+  .header {
+    margin-bottom: 1rem;
+  }
+
+  .lead {
+    font-size: 1.0625rem;
+  }
+
+  .source {
+    position: static;
+    height: max(22rem, calc(100dvh - 13rem));
+  }
+
+  .output {
+    min-height: 60dvh;
+    margin: 1.25rem calc(-1 * clamp(1rem, 4vw, 3.5rem)) 0;
+    padding: 1.75rem clamp(1rem, 4vw, 3.5rem) 3rem;
+  }
+}

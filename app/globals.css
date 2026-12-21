@@ -1,0 +1,45 @@
+/* Шариковая ручка и текстовыделитель на белом листе. */
+:root {
+  --desk: #dbe3ee;
+  --paper: #ffffff;
+  --ink: #18205a;
+  --ink-soft: #555e8c;
+  --line: #c3cde0;
+  --pen: #2440c8;
+  --pen-dark: #1a2f9b;
+  --marker: #ffe14d;
+  --error: #b3202c;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--desk);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--pen);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--marker);
+}
