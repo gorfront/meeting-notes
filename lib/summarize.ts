@@ -1,9 +1,9 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import OpenAI from "openai";
+import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import type { MeetingResult } from "./meeting";
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "gpt-6.2-sol";
 
 const resultSchema = z.object({
   summary: z.string().describe("Краткое резюме встречи, 1–4 предложения"),
@@ -41,30 +41,28 @@ export class SummarizeError extends Error {}
 export async function summarizeMeeting(text: string): Promise<MeetingResult> {
   try {
     // Клиент создаётся при запросе, чтобы сборка проходила без ключа.
-    // Две попытки по 60 секунд укладываются в maxDuration маршрута.
-    const client = new Anthropic({ timeout: 60_000, maxRetries: 1 });
+    // Одна повторная попытка при сбое укладывается в maxDuration маршрута.
+    const client = new OpenAI({ timeout: 60_000, maxRetries: 1 });
 
-    const response = await client.messages.parse({
+    const response = await client.responses.parse({
       model: MODEL,
-      max_tokens: 16_000,
-      system: SYSTEM_PROMPT,
-      messages: [
-        { role: "user", content: `<transcript>\n${text}\n</transcript>` },
-      ],
-      output_config: { effort: "low", format: zodOutputFormat(resultSchema) },
+      instructions: SYSTEM_PROMPT,
+      input: `<transcript>\n${text}\n</transcript>`,
+      max_output_tokens: 8_000,
+      text: { format: zodTextFormat(resultSchema, "meeting_result") },
     });
 
-    if (response.stop_reason === "max_tokens") {
+    if (response.status === "incomplete") {
       throw new SummarizeError(
         "Итоги получились слишком длинными. Разделите текст на части и обработайте их по очереди.",
       );
     }
-    if (response.stop_reason === "refusal" || !response.parsed_output) {
+    if (!response.output_parsed) {
       throw new SummarizeError(
         "Модель не смогла обработать этот текст. Проверьте, что это запись встречи, и повторите.",
       );
     }
-    return response.parsed_output;
+    return response.output_parsed;
   } catch (error) {
     throw toSummarizeError(error);
   }
@@ -76,15 +74,15 @@ function toSummarizeError(error: unknown): SummarizeError {
   // Подробности остаются в логах сервера, пользователю они не помогут.
   console.error("Запрос к модели не удался:", error);
 
-  if (error instanceof Anthropic.APIConnectionTimeoutError) {
+  if (error instanceof OpenAI.APIConnectionTimeoutError) {
     return new SummarizeError(
       "Модель не ответила вовремя. Повторите запрос или сократите текст.",
     );
   }
   if (
-    error instanceof Anthropic.RateLimitError ||
-    error instanceof Anthropic.InternalServerError ||
-    error instanceof Anthropic.APIConnectionError
+    error instanceof OpenAI.RateLimitError ||
+    error instanceof OpenAI.InternalServerError ||
+    error instanceof OpenAI.APIConnectionError
   ) {
     return new SummarizeError(
       "Языковая модель сейчас недоступна или перегружена. Повторите через минуту.",

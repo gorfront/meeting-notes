@@ -1,9 +1,12 @@
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { MAX_TEXT_LENGTH } from "@/lib/meeting";
 import { POST } from "./route";
 
-const parse = vi.spyOn(Anthropic.Messages.prototype, "parse");
+// Дневной лимит проверяется в lib/daily-limit.test.ts, здесь он не мешает.
+vi.mock("@/lib/daily-limit", () => ({ takeDailyRequest: () => true }));
+
+const parse = vi.spyOn(OpenAI.Responses.prototype, "parse");
 
 function post(body: string) {
   return POST(new Request("http://test/api/summarize", { method: "POST", body }));
@@ -14,7 +17,7 @@ function modelReturns(response: object) {
 }
 
 beforeEach(() => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+  vi.stubEnv("OPENAI_API_KEY", "test-key");
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -41,7 +44,7 @@ test("возвращает результат модели", async () => {
     summary: "Выпускаем в пятницу.",
     tasks: [{ title: "подготовить макет", assignee: "Аня", due: null }],
   };
-  modelReturns({ stop_reason: "end_turn", parsed_output: result });
+  modelReturns({ status: "completed", output_parsed: result });
 
   const response = await post(JSON.stringify({ text: "Аня подготовит макет" }));
   expect(response.status).toBe(200);
@@ -49,9 +52,8 @@ test("возвращает результат модели", async () => {
 });
 
 test.each([
-  ["отказ", { stop_reason: "refusal", parsed_output: null }, "не смогла"],
-  ["обрезанный ответ", { stop_reason: "max_tokens", parsed_output: null }, "Разделите"],
-  ["пустой ответ", { stop_reason: "end_turn", parsed_output: null }, "не смогла"],
+  ["отказ или пустой ответ", { status: "completed", output_parsed: null }, "не смогла"],
+  ["обрезанный ответ", { status: "incomplete", output_parsed: null }, "Разделите"],
 ])("%s модели превращается в понятную ошибку", async (_, reply, message) => {
   modelReturns(reply);
   const response = await post(JSON.stringify({ text: "Встреча" }));
@@ -60,11 +62,11 @@ test.each([
 });
 
 test.each([
-  ["таймаут", new Anthropic.APIConnectionTimeoutError(), "вовремя"],
-  ["нет связи", new Anthropic.APIConnectionError({ message: "secret" }), "недоступна"],
-  ["лимит", Anthropic.APIError.generate(429, undefined, "secret", new Headers()), "недоступна"],
-  ["перегрузка", Anthropic.APIError.generate(529, undefined, "secret", new Headers()), "недоступна"],
-  ["неверный ключ", Anthropic.APIError.generate(401, undefined, "secret", new Headers()), "на нашей стороне"],
+  ["таймаут", new OpenAI.APIConnectionTimeoutError({ message: "secret" }), "вовремя"],
+  ["нет связи", new OpenAI.APIConnectionError({ message: "secret" }), "недоступна"],
+  ["лимит OpenAI", OpenAI.APIError.generate(429, undefined, "secret", new Headers()), "недоступна"],
+  ["сбой сервиса", OpenAI.APIError.generate(500, undefined, "secret", new Headers()), "недоступна"],
+  ["неверный ключ", OpenAI.APIError.generate(401, undefined, "secret", new Headers()), "на нашей стороне"],
 ])("сбой API (%s): понятное сообщение без деталей", async (_, error, message) => {
   parse.mockRejectedValue(error);
   const response = await post(JSON.stringify({ text: "Встреча" }));

@@ -1,4 +1,5 @@
 import { MAX_TEXT_LENGTH } from "@/lib/meeting";
+import { takeDailyRequest } from "@/lib/daily-limit";
 import { SummarizeError, summarizeMeeting } from "@/lib/summarize";
 
 export const maxDuration = 130;
@@ -14,6 +15,12 @@ export async function POST(request: Request) {
     return Response.json(
       { error: "Текст слишком длинный. Сократите его или разделите на части." },
       { status: 413 },
+    );
+  }
+  if (!takeDailyRequest()) {
+    return Response.json(
+      { error: "На сегодня лимит запросов исчерпан. Попробуйте завтра." },
+      { status: 429 },
     );
   }
 
