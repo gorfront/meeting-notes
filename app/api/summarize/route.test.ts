@@ -1,10 +1,11 @@
 import OpenAI from "openai";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { takeDailyRequest } from "@/lib/daily-limit";
 import { MAX_TEXT_LENGTH } from "@/lib/meeting";
 import { POST } from "./route";
 
 // Дневной лимит проверяется в lib/daily-limit.test.ts, здесь он не мешает.
-vi.mock("@/lib/daily-limit", () => ({ takeDailyRequest: () => true }));
+vi.mock("@/lib/daily-limit", () => ({ takeDailyRequest: vi.fn(() => true) }));
 
 const parse = vi.spyOn(OpenAI.Responses.prototype, "parse");
 
@@ -36,6 +37,14 @@ test.each([
   const response = await post(body);
   expect(response.status).toBe(status);
   expect((await response.json()).error).toBeTruthy();
+  expect(parse).not.toHaveBeenCalled();
+});
+
+test("дневной лимит исчерпан: отвечает 429 и не вызывает модель", async () => {
+  vi.mocked(takeDailyRequest).mockReturnValueOnce(false);
+  const response = await post(JSON.stringify({ text: "Встреча" }));
+  expect(response.status).toBe(429);
+  expect((await response.json()).error).toContain("лимит");
   expect(parse).not.toHaveBeenCalled();
 });
 

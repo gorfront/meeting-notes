@@ -4,7 +4,7 @@
 
 ## Запуск
 
-Нужны Node.js 22.13 или новее и ключ [OpenAI API](https://platform.openai.com/api-keys).
+Нужны Node.js 22.12 или новее и ключ [OpenAI API](https://platform.openai.com/api-keys).
 
 ```bash
 npm install
