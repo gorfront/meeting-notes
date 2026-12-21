@@ -64,7 +64,8 @@ test.each([
 test.each([
   ["таймаут", new OpenAI.APIConnectionTimeoutError({ message: "secret" }), "вовремя"],
   ["нет связи", new OpenAI.APIConnectionError({ message: "secret" }), "недоступна"],
-  ["лимит OpenAI", OpenAI.APIError.generate(429, undefined, "secret", new Headers()), "недоступна"],
+  ["лимит расходов", OpenAI.APIError.generate(429, { error: { code: "api_key_spend_limit_exceeded", message: "secret" } }, undefined, new Headers()), "исчерпан"],
+  ["частота запросов", OpenAI.APIError.generate(429, undefined, "secret", new Headers()), "недоступна"],
   ["сбой сервиса", OpenAI.APIError.generate(500, undefined, "secret", new Headers()), "недоступна"],
   ["неверный ключ", OpenAI.APIError.generate(401, undefined, "secret", new Headers()), "на нашей стороне"],
 ])("сбой API (%s): понятное сообщение без деталей", async (_, error, message) => {

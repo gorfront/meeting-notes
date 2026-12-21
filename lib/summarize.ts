@@ -3,7 +3,15 @@ import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import type { MeetingResult } from "./meeting";
 
-const MODEL = "gpt-6.2-sol";
+const MODEL = "gpt-6-luna";
+
+// Эти коды 429 означают, что кончились деньги или лимит расходов: повтор не поможет.
+const SPEND_LIMIT_CODES = [
+  "api_key_spend_limit_exceeded",
+  "project_spend_limit_exceeded",
+  "organization_spend_limit_exceeded",
+  "insufficient_quota",
+];
 
 const resultSchema = z.object({
   summary: z.string().describe("Краткое резюме встречи, 1–4 предложения"),
@@ -77,6 +85,14 @@ function toSummarizeError(error: unknown): SummarizeError {
   if (error instanceof OpenAI.APIConnectionTimeoutError) {
     return new SummarizeError(
       "Модель не ответила вовремя. Повторите запрос или сократите текст.",
+    );
+  }
+  if (
+    error instanceof OpenAI.RateLimitError &&
+    SPEND_LIMIT_CODES.includes(error.code ?? "")
+  ) {
+    return new SummarizeError(
+      "Лимит запросов к языковой модели исчерпан. Скопируйте текст, чтобы не потерять его, и вернитесь позже.",
     );
   }
   if (
