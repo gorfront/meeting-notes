@@ -2,7 +2,7 @@
 // поэтому на Vercel лимит приблизительный.
 // shortcut: точную границу держит жёсткий лимит ключа в OpenAI, для точного дневного нужен общий счётчик.
 
-export const DAILY_LIMIT = Number(process.env.DAILY_REQUEST_LIMIT) || 20;
+export const DAILY_LIMIT = Number(process.env.DAILY_REQUEST_LIMIT) || 30;
 
 let day = "";
 let used = 0;
